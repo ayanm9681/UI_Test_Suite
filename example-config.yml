@@ -1,0 +1,26 @@
+# UI Load Test Suite — Example Configuration
+# Import this file via the UI to populate all settings at once.
+
+name: "Example Load Test"
+
+settings:
+  headless: true
+  waitUntil: load          # load | domcontentloaded | networkidle
+  timeout: 30000           # ms per page load
+  thinkTime: 500           # ms pause between iterations (per worker)
+
+urls:
+  - url: "https://example.com"
+    label: "Example Homepage"
+    workers: 2
+    iterations: 5
+
+  - url: "https://httpbin.org/html"
+    label: "HTTPBin HTML"
+    workers: 1
+    iterations: 3
+
+  - url: "https://www.wikipedia.org"
+    label: "Wikipedia"
+    workers: 2
+    iterations: 3

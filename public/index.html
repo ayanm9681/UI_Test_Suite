@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI Load Test Suite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="app-header">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4f9cf9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+  </svg>
+  <h1>UI Load Test Suite</h1>
+  <span id="statusBadge" class="badge idle"><span class="dot"></span> Idle</span>
+  <span class="tagline">Playwright + Chromium</span>
+</header>
+
+<div class="main">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <!-- Test Config -->
+    <div class="panel">
+      <div class="panel-header">Test Configuration</div>
+      <div class="panel-body">
+        <label>
+          Test Name
+          <input type="text" id="testName" placeholder="My Load Test" value="My Load Test" />
+        </label>
+
+        <div class="toggle-row">
+          <span>Headless Mode</span>
+          <label class="toggle">
+            <input type="checkbox" id="headlessToggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <label>
+          Wait Until
+          <select id="waitUntil">
+            <option value="load">load — window.onload fired</option>
+            <option value="domcontentloaded">domcontentloaded — DOM ready</option>
+            <option value="networkidle">networkidle — no network activity</option>
+          </select>
+        </label>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <label>
+            Timeout (ms)
+            <input type="number" id="timeout" value="30000" min="1000" max="120000" step="1000" />
+          </label>
+          <label>
+            Think Time (ms)
+            <input type="number" id="thinkTime" value="0" min="0" max="10000" step="100" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- URL List -->
+    <div class="panel">
+      <div class="panel-header">
+        URLs
+        <button class="btn btn-ghost btn-sm" id="addUrlBtn">+ Add URL</button>
+      </div>
+      <div class="panel-body">
+        <div class="url-list" id="urlList"></div>
+
+        <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+          <span style="font-size:0.72rem;color:var(--muted)">or import</span>
+          <div style="flex:1;height:1px;background:var(--border)"></div>
+        </div>
+
+        <div class="upload-area" id="uploadArea" title="Click or drop a .yml file">
+          <div style="font-size:1.4rem;margin-bottom:6px">📂</div>
+          <div>Drop or click to import <strong>.yml</strong> config</div>
+          <input type="file" id="yamlFileInput" accept=".yml,.yaml" style="display:none" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-row">
+      <button class="btn btn-primary" id="startBtn" style="flex:1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Start Test
+      </button>
+      <button class="btn btn-danger" id="stopBtn" disabled style="flex:1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+        Stop
+      </button>
+    </div>
+
+    <!-- Log -->
+    <div class="panel">
+      <div class="panel-header">Activity Log</div>
+      <div class="log" id="log"></div>
+    </div>
+
+  </aside>
+
+  <!-- ── Content ── -->
+  <main class="content">
+
+    <!-- Stat Cards -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="val" id="statTotal">—</div>
+        <div class="lbl">Total Requests</div>
+      </div>
+      <div class="stat-card">
+        <div class="val success" id="statPass">—</div>
+        <div class="lbl">Passed</div>
+      </div>
+      <div class="stat-card">
+        <div class="val danger" id="statFail">—</div>
+        <div class="lbl">Failed</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="statAvgLoad">—</div>
+        <div class="lbl">Avg Load (ms)</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="statP95">—</div>
+        <div class="lbl">P95 Load (ms)</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="statUrls">—</div>
+        <div class="lbl">URLs</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-tab="live">Live Results</div>
+      <div class="tab" data-tab="charts">Charts</div>
+      <div class="tab" data-tab="reports">Reports</div>
+    </div>
+
+    <!-- Live Results Tab -->
+    <div class="tab-content active" id="tab-live">
+      <div class="results-table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>URL / Label</th>
+              <th>W</th>
+              <th>Iter</th>
+              <th>Status</th>
+              <th>TTFB</th>
+              <th>FCP</th>
+              <th>DOM CL</th>
+              <th>Load Time</th>
+              <th>Wall Time</th>
+              <th>Resources</th>
+              <th>Transfer</th>
+              <th>HTTP Err</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="13" class="empty-state"><div class="icon">📊</div>No results yet — start a test</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Charts Tab -->
+    <div class="tab-content" id="tab-charts">
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3>Avg Load Time per URL (ms)</h3>
+          <canvas id="chartAvgLoad"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>TTFB vs FCP vs Load Time</h3>
+          <canvas id="chartTTFB"></canvas>
+        </div>
+        <div class="chart-box wide">
+          <h3>Load Time Over Requests (Timeline)</h3>
+          <canvas id="chartTimeline"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>Pass vs Fail</h3>
+          <canvas id="chartPassFail"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>Resource Count per URL</h3>
+          <canvas id="chartResources"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports Tab -->
+    <div class="tab-content" id="tab-reports">
+      <div class="report-list" id="reportList">
+        <div class="empty-state"><div class="icon">📋</div>No completed reports yet</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
