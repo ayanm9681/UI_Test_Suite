@@ -1,5 +1,7 @@
 # UI Load Test Suite
 
+![UI Load Test Suite demo](UI_test.gif)
+
 A Node.js load testing tool for web UIs using Playwright + Chromium. Measures real browser performance metrics — TTFB, FCP, DOM load, full load time, resource counts — with a live web dashboard.
 
 ## Features
